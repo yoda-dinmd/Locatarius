@@ -42,6 +42,7 @@ builder.Services.AddOptions<ForwardedHeadersOptions>()
         }
     });
 
+builder.Services.AddSingleton<SecurityAuditLogger>();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<SessionAuthorizationService>();
 builder.Services.AddScoped<ResidentAdministrationService>();

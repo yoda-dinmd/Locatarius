@@ -16,6 +16,7 @@ namespace Locatarius.Api.Controllers;
 public sealed class IssuesController(
     IssueService issueService,
     SessionAuthorizationService sessionAuthorizationService,
+    SecurityAuditLogger auditLogger,
     IAntiforgery antiforgery) : ControllerBase
 {
     private const int MaxBodyBytes = 16 * 1024;
@@ -52,7 +53,10 @@ public sealed class IssuesController(
         if (denied is not null) return denied;
         var user = authorization!.User!;
         if (user.Role?.Role != UserRoleType.Resident)
+        {
+            auditLogger.LogAccessDenied(user.UserId);
             return ApiErrors.Forbidden("FORBIDDEN", "Only residents can report issues.");
+        }
 
         if (!TryParseObject(bytes!, length, IssueRequestValidator.CreateFields, out var values))
             return ApiErrors.InvalidRequest();

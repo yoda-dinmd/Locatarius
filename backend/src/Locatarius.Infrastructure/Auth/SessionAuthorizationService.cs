@@ -20,8 +20,11 @@ public sealed record SessionAuthorizationResult(
 
 public sealed class SessionAuthorizationService(
     LocatariusDbContext dbContext,
-    AuthenticationService authenticationService)
+    AuthenticationService authenticationService,
+    SecurityAuditLogger? auditLogger = null)
 {
+    private SecurityAuditLogger Audit => auditLogger ?? SecurityAuditLogger.Null;
+
     public async Task<SessionAuthorizationResult> AuthorizeAsync(
         string? rawToken,
         SessionType? requiredType,
@@ -44,10 +47,16 @@ public sealed class SessionAuthorizationService(
             return Denied(SessionAuthorizationStatus.Unauthenticated);
 
         if (requiredType is not null && session.SessionType != requiredType)
+        {
+            Audit.LogAccessDenied(user.UserId);
             return Denied(SessionAuthorizationStatus.WrongSessionType);
+        }
 
         if (requireAdmin && user.Role.Role != UserRoleType.Admin)
+        {
+            Audit.LogAccessDenied(user.UserId);
             return Denied(SessionAuthorizationStatus.Forbidden);
+        }
 
         // Only accepted full sessions slide. A concurrent expiry/revocation
         // detected by the conditional update must still deny the request.
