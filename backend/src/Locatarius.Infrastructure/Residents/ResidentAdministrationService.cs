@@ -1,5 +1,6 @@
 using Locatarius.Domain.Enums;
 using Locatarius.Domain.Entities;
+using Locatarius.Infrastructure.Auth;
 using Locatarius.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -29,15 +30,24 @@ public sealed record UpdateResidentResult(UpdateResidentStatus Status, ResidentD
 
 public enum DeactivateResidentStatus { Deactivated, ResidentNotFound }
 
-public sealed class ResidentAdministrationService(LocatariusDbContext dbContext, PasswordHasher passwordHasher)
+public sealed class ResidentAdministrationService(
+    LocatariusDbContext dbContext,
+    PasswordHasher passwordHasher,
+    SecurityAuditLogger? auditLogger = null)
 {
+    private SecurityAuditLogger Audit => auditLogger ?? SecurityAuditLogger.Null;
+
     public async Task<CreateResidentResult> CreateResidentAsync(
         Guid adminId, CreateResidentCommand command, CancellationToken cancellationToken)
     {
         var apartment = await dbContext.Apartments.AsNoTracking().SingleOrDefaultAsync(
             apartment => apartment.ApartmentId == command.ApartmentId && apartment.Building.AdminId == adminId,
             cancellationToken);
-        if (apartment is null) return new(CreateResidentStatus.ApartmentNotFound);
+        if (apartment is null)
+        {
+            Audit.LogAccessDenied(adminId, command.ApartmentId);
+            return new(CreateResidentStatus.ApartmentNotFound);
+        }
         if (await dbContext.UserCredentials.AnyAsync(c => c.Email == command.CanonicalEmail, cancellationToken))
             return new(CreateResidentStatus.DuplicateEmail);
         var id = Guid.NewGuid();
@@ -65,6 +75,7 @@ public sealed class ResidentAdministrationService(LocatariusDbContext dbContext,
             dbContext.Entry(user).State = EntityState.Detached;
             return new(CreateResidentStatus.DuplicateEmail);
         }
+        Audit.LogResidentCreated(adminId, id);
         return new(CreateResidentStatus.Created, new ResidentDto(id, user.FirstName, user.LastName,
             user.Credential.Email, apartment.ApartmentId, apartment.ApartmentNumber, "Resident", true));
     }
@@ -78,18 +89,25 @@ public sealed class ResidentAdministrationService(LocatariusDbContext dbContext,
 
         var user = await LockScopedResidentAsync(adminId, residentId, includeCredential: true, cancellationToken);
         if (user is null || user.Credential is null)
+        {
+            Audit.LogAccessDenied(adminId, residentId);
             return new(UpdateResidentStatus.ResidentNotFound);
+        }
 
         var apartment = await dbContext.Apartments.AsNoTracking().SingleOrDefaultAsync(
             a => a.ApartmentId == command.ApartmentId && a.Building.AdminId == adminId,
             cancellationToken);
         if (apartment is null)
+        {
+            Audit.LogAccessDenied(adminId, command.ApartmentId);
             return new(UpdateResidentStatus.ApartmentNotFound);
+        }
 
         if (await dbContext.UserCredentials.AnyAsync(
             c => c.Email == command.CanonicalEmail && c.UserId != residentId, cancellationToken))
             return new(UpdateResidentStatus.DuplicateEmail);
 
+        var wasActive = user.IsActive;
         var credential = user.Credential;
         user.FirstName = command.FirstName;
         user.LastName = command.LastName;
@@ -131,6 +149,9 @@ public sealed class ResidentAdministrationService(LocatariusDbContext dbContext,
         if (transaction is not null)
             await transaction.CommitAsync(cancellationToken);
 
+        if (wasActive && !user.IsActive)
+            Audit.LogResidentDeactivated(adminId, residentId);
+
         return new(UpdateResidentStatus.Updated, new ResidentDto(
             user.UserId, user.FirstName, user.LastName, credential.Email,
             apartment.ApartmentId, apartment.ApartmentNumber, "Resident", user.IsActive));
@@ -145,8 +166,12 @@ public sealed class ResidentAdministrationService(LocatariusDbContext dbContext,
 
         var user = await LockScopedResidentAsync(adminId, residentId, includeCredential: false, cancellationToken);
         if (user is null)
+        {
+            Audit.LogAccessDenied(adminId, residentId);
             return DeactivateResidentStatus.ResidentNotFound;
+        }
 
+        var wasActive = user.IsActive;
         user.IsActive = false;
 
         if (dbContext.Database.IsRelational())
@@ -166,6 +191,9 @@ public sealed class ResidentAdministrationService(LocatariusDbContext dbContext,
 
         if (transaction is not null)
             await transaction.CommitAsync(cancellationToken);
+
+        if (wasActive)
+            Audit.LogResidentDeactivated(adminId, residentId);
 
         return DeactivateResidentStatus.Deactivated;
     }

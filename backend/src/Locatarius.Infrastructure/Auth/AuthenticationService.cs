@@ -35,7 +35,8 @@ public sealed class SessionLookup
 public sealed class AuthenticationService(
     LocatariusDbContext dbContext,
     PasswordHasher passwordHasher,
-    TimeProvider? timeProvider = null)
+    TimeProvider? timeProvider = null,
+    SecurityAuditLogger? auditLogger = null)
 {
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan FullSessionIdleTimeout = TimeSpan.FromMinutes(30);
@@ -43,6 +44,7 @@ public sealed class AuthenticationService(
     private static readonly TimeSpan RestrictedSessionAbsoluteTimeout = TimeSpan.FromMinutes(5);
     private const int MaxFailedAttempts = 5;
     private TimeProvider Clock => timeProvider ?? TimeProvider.System;
+    private SecurityAuditLogger Audit => auditLogger ?? SecurityAuditLogger.Null;
 
     // Computed once so unknown-email/locked-account paths still pay a
     // comparable hashing cost to a real verification attempt.
@@ -86,12 +88,14 @@ public sealed class AuthenticationService(
         if (credential is null || !credential.User.IsActive)
         {
             passwordHasher.VerifyPassword(DummyPasswordHash, password);
+            Audit.LogLoginFailed(credential?.UserId);
             return new LoginOutcome(LoginResultStatus.InvalidCredentials, null, null, null);
         }
 
         if (credential.LockedUntil is { } lockedUntil && lockedUntil > now)
         {
             passwordHasher.VerifyPassword(DummyPasswordHash, password);
+            Audit.LogAccountLocked(credential.UserId);
             return new LoginOutcome(LoginResultStatus.InvalidCredentials, null, null, null);
         }
 
@@ -106,10 +110,15 @@ public sealed class AuthenticationService(
         if (!passwordValid)
         {
             credential.FailedLoginAttempts++;
-            if (credential.FailedLoginAttempts >= MaxFailedAttempts)
+            var locked = credential.FailedLoginAttempts >= MaxFailedAttempts;
+            if (locked)
                 credential.LockedUntil = now.Add(LockoutDuration);
             await dbContext.SaveChangesAsync(cancellationToken);
             if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+            if (locked)
+                Audit.LogAccountLocked(credential.UserId);
+            else
+                Audit.LogLoginFailed(credential.UserId);
             return new LoginOutcome(LoginResultStatus.InvalidCredentials, null, null, null);
         }
 
@@ -148,6 +157,7 @@ public sealed class AuthenticationService(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        Audit.LogLoginSuccess(credential.UserId);
 
         var nextStep = sessionType == SessionType.Full ? "app" : "change_password";
 
@@ -168,7 +178,7 @@ public sealed class AuthenticationService(
             : await dbContext.Users.SingleOrDefaultAsync(u => u.UserId == session.UserId, cancellationToken);
         if (user is not null && dbContext.Database.IsRelational())
             await dbContext.Entry(user).ReloadAsync(cancellationToken);
-        if (user is null || !user.IsActive) return InvalidPasswordChange();
+        if (user is null || !user.IsActive) return InvalidPasswordChange(session.UserId);
 
         var credential = dbContext.Database.IsRelational()
             ? await dbContext.UserCredentials.FromSqlInterpolated($"SELECT * FROM user_credentials WHERE user_id = {session.UserId} FOR UPDATE")
@@ -176,7 +186,7 @@ public sealed class AuthenticationService(
             : await dbContext.UserCredentials.SingleOrDefaultAsync(c => c.UserId == session.UserId, cancellationToken);
         if (credential is not null && dbContext.Database.IsRelational())
             await dbContext.Entry(credential).ReloadAsync(cancellationToken);
-        if (credential is null || !credential.MustChangePassword) return InvalidPasswordChange();
+        if (credential is null || !credential.MustChangePassword) return InvalidPasswordChange(session.UserId);
 
         var currentSession = dbContext.Database.IsRelational()
             ? await dbContext.Sessions.FromSqlInterpolated($"SELECT * FROM sessions WHERE session_id = {session.SessionId} FOR UPDATE")
@@ -187,7 +197,7 @@ public sealed class AuthenticationService(
             || currentSession.TokenHash != session.TokenHash
             || currentSession.SessionType != SessionType.PasswordChange
             || currentSession.RevokedAt is not null || currentSession.ExpiresAt <= now)
-            return InvalidPasswordChange();
+            return InvalidPasswordChange(session.UserId);
 
         credential.PasswordHash = passwordHasher.HashPassword(newPassword);
         credential.MustChangePassword = false;
@@ -210,11 +220,15 @@ public sealed class AuthenticationService(
         });
         await dbContext.SaveChangesAsync(cancellationToken);
         if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+        Audit.LogPasswordChanged(user.UserId);
         return new LoginOutcome(LoginResultStatus.Success, "app", rawToken, SessionType.Full);
     }
 
-    private static LoginOutcome InvalidPasswordChange()
-        => new(LoginResultStatus.InvalidCredentials, null, null, null);
+    private LoginOutcome InvalidPasswordChange(Guid actorUserId)
+    {
+        Audit.LogAccessDenied(actorUserId);
+        return new(LoginResultStatus.InvalidCredentials, null, null, null);
+    }
 
     public async Task<SessionLookup> ResolveSessionAsync(
         string? rawToken, CancellationToken cancellationToken)
@@ -255,6 +269,7 @@ public sealed class AuthenticationService(
     {
         dbContext.Sessions.Remove(session);
         await dbContext.SaveChangesAsync(cancellationToken);
+        Audit.LogLogout(session.UserId);
     }
 
     /// <summary>
