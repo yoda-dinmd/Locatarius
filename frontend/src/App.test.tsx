@@ -50,6 +50,7 @@ function mockBackend(me: () => Response | Promise<Response>) {
     const path = String(input);
     if (path === "/api/auth/me") return me();
     if (path === "/api/residents") return json(200, []);
+    if (path === "/api/apartments") return json(200, []);
     throw new Error(`Unexpected request: ${path}`);
   });
 }
