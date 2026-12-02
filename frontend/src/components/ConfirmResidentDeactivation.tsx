@@ -45,6 +45,33 @@ function ConfirmResidentDeactivationContent({
     return () => previousFocusRef.current?.focus();
   }, []);
 
+  useEffect(() => {
+    function handleBackgroundKeyDown(event: globalThis.KeyboardEvent) {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const target = event.target;
+      if (target instanceof Node && dialog.contains(target)) return;
+
+      if (event.key === "Escape") {
+        if (!isSubmitting) {
+          event.preventDefault();
+          onClose();
+        }
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = focusableElements(dialog);
+      const destination = event.shiftKey ? focusable.at(-1) : focusable[0];
+      event.preventDefault();
+      (destination ?? dialog).focus();
+    }
+
+    document.addEventListener("keydown", handleBackgroundKeyDown);
+    return () => document.removeEventListener("keydown", handleBackgroundKeyDown);
+  }, [isSubmitting, onClose]);
+
   function closeDialog() {
     if (!isSubmitting) onClose();
   }

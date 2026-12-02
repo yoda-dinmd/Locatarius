@@ -59,8 +59,12 @@ const EMPTY_VALUES: ResidentFormValues = {
 
 const EMAIL_EXISTS_MESSAGE =
   "Există deja un cont cu această adresă de email.";
+const APARTMENT_NOT_FOUND_MESSAGE =
+  "Apartamentul selectat nu a fost găsit sau nu mai este disponibil.";
 const NETWORK_MESSAGE =
   "Nu s-a putut salva locatarul. Verificați conexiunea și încercați din nou.";
+const SAVE_ERROR_MESSAGE =
+  "Nu s-a putut salva locatarul. Verificați datele introduse și încercați din nou.";
 
 function pickFieldErrors(fields: Record<string, string[]>): FieldErrors {
   const knownFields: ResidentField[] = [
@@ -123,6 +127,37 @@ function ResidentFormDialogContent({
 
     return () => previousFocusRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    function handleBackgroundKeyDown(event: globalThis.KeyboardEvent) {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const target = event.target;
+      if (target instanceof Node && dialog.contains(target)) return;
+
+      if (event.key === "Escape") {
+        if (!isSubmitting) {
+          event.preventDefault();
+          setTemporaryPassword("");
+          setConfirmPassword("");
+          setFieldErrors({});
+          setFormError("");
+          onClose();
+        }
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusable = focusableElements(dialog);
+      const destination = event.shiftKey ? focusable.at(-1) : focusable[0];
+      event.preventDefault();
+      (destination ?? dialog).focus();
+    }
+
+    document.addEventListener("keydown", handleBackgroundKeyDown);
+    return () => document.removeEventListener("keydown", handleBackgroundKeyDown);
+  }, [isSubmitting, onClose]);
 
   function closeDialog() {
     if (isSubmitting) return;
@@ -223,11 +258,17 @@ function ResidentFormDialogContent({
       clearPasswords();
 
       if (caught instanceof ApiError) {
-        setFieldErrors(pickFieldErrors(caught.fields));
+        const mappedFieldErrors = pickFieldErrors(caught.fields);
+        const hasVisibleFieldError = Object.values(mappedFieldErrors).some(
+          (messages) => messages && messages.length > 0,
+        );
+        setFieldErrors(mappedFieldErrors);
         if (caught.status === 409 && caught.code === "EMAIL_EXISTS") {
           setFormError(EMAIL_EXISTS_MESSAGE);
-        } else if (Object.keys(caught.fields).length === 0) {
-          setFormError(caught.message || NETWORK_MESSAGE);
+        } else if (caught.code === "APARTMENT_NOT_FOUND") {
+          setFormError(APARTMENT_NOT_FOUND_MESSAGE);
+        } else if (!hasVisibleFieldError) {
+          setFormError(SAVE_ERROR_MESSAGE);
         }
       } else {
         setFormError(NETWORK_MESSAGE);

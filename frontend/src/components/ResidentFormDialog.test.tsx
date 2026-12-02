@@ -210,6 +210,58 @@ describe("ResidentFormDialog", () => {
     expect(password).toHaveValue("");
   });
 
+  it("translates apartment-not-found failures into a Romanian form alert", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockRejectedValue(
+      new ApiError(404, "APARTMENT_NOT_FOUND", "Apartment not found."),
+    );
+
+    render(
+      <ResidentFormDialog
+        open
+        mode="create"
+        apartments={apartments}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await fillValidCreateForm(user);
+    await user.click(screen.getByRole("button", { name: "Salvează locatarul" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Apartamentul selectat nu a fost găsit sau nu mai este disponibil.",
+    );
+    expect(alert).not.toHaveTextContent("Apartment not found.");
+  });
+
+  it("shows a generic Romanian alert when backend field errors cannot be mapped", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockRejectedValue(
+      new ApiError(400, "VALIDATION_FAILED", "Invalid request.", {
+        buildingId: ["Building is required."],
+      }),
+    );
+
+    render(
+      <ResidentFormDialog
+        open
+        mode="create"
+        apartments={apartments}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await fillValidCreateForm(user);
+    await user.click(screen.getByRole("button", { name: "Salvează locatarul" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Nu s-a putut salva locatarul. Verificați datele introduse și încercați din nou.",
+    );
+  });
+
   it("does not submit a temporary password shorter than 15 characters", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
@@ -269,6 +321,36 @@ describe("ResidentFormDialog", () => {
 
     pending.resolve();
   });
+
+  it("recaptures focus and handles Escape after focus moves to the background", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(
+      <>
+        <ResidentFormDialog
+          open
+          mode="create"
+          apartments={apartments}
+          onSubmit={vi.fn().mockResolvedValue(undefined)}
+          onClose={onClose}
+        />
+        <button type="button">Control fundal</button>
+        <button type="button">Următorul control fundal</button>
+      </>,
+    );
+
+    const backgroundControl = screen.getByRole("button", {
+      name: "Control fundal",
+    });
+    backgroundControl.focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Închide" })).toHaveFocus();
+
+    backgroundControl.focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });
 
 describe("ConfirmResidentDeactivation", () => {
@@ -307,5 +389,34 @@ describe("ConfirmResidentDeactivation", () => {
     expect(dialog).toHaveFocus();
 
     pending.resolve();
+  });
+
+  it("recaptures focus and handles Escape after focus moves to the background", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(
+      <>
+        <ConfirmResidentDeactivation
+          open
+          residentName="Ana Popescu"
+          onConfirm={vi.fn().mockResolvedValue(undefined)}
+          onClose={onClose}
+        />
+        <button type="button">Control fundal</button>
+        <button type="button">Următorul control fundal</button>
+      </>,
+    );
+
+    const backgroundControl = screen.getByRole("button", {
+      name: "Control fundal",
+    });
+    backgroundControl.focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Anulează" })).toHaveFocus();
+
+    backgroundControl.focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
