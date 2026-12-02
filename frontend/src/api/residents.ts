@@ -1,4 +1,4 @@
-import { apiRequest } from "./client";
+import { ApiError, apiRequest } from "./client";
 
 export type Resident = {
   id: string;
@@ -46,13 +46,27 @@ function toResident(dto: ResidentDto): Resident {
   };
 }
 
-export async function fetchResidents(signal?: AbortSignal): Promise<Resident[]> {
-  const residents = await apiRequest<ResidentDto[]>("/api/residents", { signal });
-  return residents.map(toResident);
+function requireArray<T>(value: unknown): T[] {
+  if (!Array.isArray(value)) {
+    throw new ApiError(
+      502,
+      "INVALID_RESPONSE",
+      "The server returned an invalid response.",
+    );
+  }
+  return value as T[];
 }
 
-export function fetchApartments(signal?: AbortSignal): Promise<ApartmentOption[]> {
-  return apiRequest<ApartmentOption[]>("/api/apartments", { signal });
+export async function fetchResidents(signal?: AbortSignal): Promise<Resident[]> {
+  const response = await apiRequest<unknown>("/api/residents", { signal });
+  return requireArray<ResidentDto>(response).map(toResident);
+}
+
+export async function fetchApartments(
+  signal?: AbortSignal,
+): Promise<ApartmentOption[]> {
+  const response = await apiRequest<unknown>("/api/apartments", { signal });
+  return requireArray<ApartmentOption>(response);
 }
 
 export async function createResident(input: CreateResidentInput): Promise<Resident> {

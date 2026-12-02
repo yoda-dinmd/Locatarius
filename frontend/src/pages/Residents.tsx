@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/client";
 import {
   createResident,
@@ -22,6 +22,7 @@ import "../styles/Residents.css";
 
 type ResidentsProps = {
   user: SessionUser;
+  onUnauthorized?: () => void;
 };
 
 type FormDialogState =
@@ -45,15 +46,17 @@ function DeleteIcon() {
   );
 }
 
-function redirectToLogin(error: unknown): boolean {
+function handleUnauthorized(
+  error: unknown,
+  onUnauthorized: (() => void) | undefined,
+): boolean {
   if (!(error instanceof ApiError) || error.status !== 401) return false;
 
-  window.history.replaceState(null, "", "/");
-  window.dispatchEvent(new PopStateEvent("popstate"));
+  onUnauthorized?.();
   return true;
 }
 
-export default function Residents({ user }: ResidentsProps) {
+export default function Residents({ user, onUnauthorized }: ResidentsProps) {
   const [residents, setResidents] = useState<Resident[]>([]);
   const [apartments, setApartments] = useState<ApartmentOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -61,6 +64,7 @@ export default function Residents({ user }: ResidentsProps) {
   const [formDialog, setFormDialog] = useState<FormDialogState>(null);
   const [residentToDeactivate, setResidentToDeactivate] =
     useState<Resident | null>(null);
+  const editButtonRefs = useRef(new Map<string, HTMLButtonElement>());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -76,7 +80,7 @@ export default function Residents({ user }: ResidentsProps) {
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          redirectToLogin(error);
+          handleUnauthorized(error, onUnauthorized);
           setLoadFailed(true);
         }
       })
@@ -85,7 +89,7 @@ export default function Residents({ user }: ResidentsProps) {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [onUnauthorized]);
 
   function handleAddResident() {
     setFormDialog({ mode: "create" });
@@ -121,25 +125,27 @@ export default function Residents({ user }: ResidentsProps) {
       const created = await createResident(values as CreateResidentInput);
       setResidents((current) => [...current, created]);
     } catch (error) {
-      redirectToLogin(error);
+      handleUnauthorized(error, onUnauthorized);
       throw error;
     }
   }
 
   async function handleDeactivate(): Promise<void> {
     if (!residentToDeactivate) return;
+    const residentId = residentToDeactivate.id;
 
     try {
-      await deactivateResident(residentToDeactivate.id);
+      await deactivateResident(residentId);
       setResidents((current) =>
         current.map((resident) =>
-          resident.id === residentToDeactivate.id
+          resident.id === residentId
             ? { ...resident, isActive: false, status: "Inactiv" }
             : resident,
         ),
       );
+      window.setTimeout(() => editButtonRefs.current.get(residentId)?.focus());
     } catch (error) {
-      redirectToLogin(error);
+      handleUnauthorized(error, onUnauthorized);
       throw error;
     }
   }
@@ -226,6 +232,10 @@ export default function Residents({ user }: ResidentsProps) {
                         <td>
                           <div className="resident-actions">
                             <button
+                              ref={(button) => {
+                                if (button) editButtonRefs.current.set(resident.id, button);
+                                else editButtonRefs.current.delete(resident.id);
+                              }}
                               className="resident-action-button"
                               type="button"
                               onClick={() => handleEditResident(resident.id)}

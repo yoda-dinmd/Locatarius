@@ -1,5 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clearCsrfToken } from "./api/client";
 import App from "./App";
 
 type Identity = {
@@ -65,6 +67,7 @@ function mainNavigation() {
 }
 
 beforeEach(() => {
+  clearCsrfToken();
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -210,6 +213,54 @@ describe("App routing", () => {
       await screen.findByRole("heading", { name: "Locatari" }),
     ).toBeInTheDocument();
     expect(window.location.pathname).toBe("/residents");
+  });
+
+  it("removes protected resident data when a mutation reports an expired session", async () => {
+    const user = userEvent.setup();
+    const residentDto = {
+      id: "30000000-0000-0000-0000-000000000001",
+      firstName: "Maria",
+      lastName: "Popescu",
+      email: "maria@example.test",
+      apartmentId: "20000000-0000-0000-0000-000000000001",
+      apartment: "12",
+      role: "Resident",
+      isActive: true,
+    };
+    fetchMock.mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path === "/api/auth/me") return json(200, admin);
+      if (path === "/api/residents" && (init?.method ?? "GET") === "GET") {
+        return json(200, [residentDto]);
+      }
+      if (path === "/api/apartments") {
+        return json(200, [
+          {
+            id: residentDto.apartmentId,
+            apartment: "12",
+            building: "Bloc A",
+          },
+        ]);
+      }
+      if (path === "/api/auth/csrf") return json(200, { token: "csrf-token" });
+      if (path === `/api/residents/${residentDto.id}` && init?.method === "DELETE") {
+        return unauthenticated();
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    renderAt("/residents");
+    await screen.findByText("Maria Popescu");
+
+    await user.click(
+      screen.getByRole("button", { name: "Șterge Maria Popescu" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Dezactivează" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Welcome Back" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Maria Popescu")).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
   it("keeps browser storage empty for an authenticated session", async () => {

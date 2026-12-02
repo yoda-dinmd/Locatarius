@@ -100,4 +100,18 @@ describe("resident API", () => {
       expect(new Headers(init?.headers).get("X-CSRF-TOKEN")).toBe("csrf-token");
     }
   });
+
+  it("rejects a malformed apartments response before the dialog can render it", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(null, {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(fetchApartments()).rejects.toMatchObject({
+      status: 502,
+      code: "INVALID_RESPONSE",
+    });
+  });
 });

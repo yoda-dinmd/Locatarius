@@ -49,8 +49,10 @@ const resident = {
   status: "Activ" as const,
 };
 
-function renderResidents() {
-  return render(<Residents user={admin} />);
+function renderResidents(onUnauthorized?: () => void) {
+  return render(
+    <Residents user={admin} onUnauthorized={onUnauthorized} />,
+  );
 }
 
 beforeEach(() => {
@@ -151,14 +153,17 @@ describe("Residents live directory", () => {
     expect(screen.queryByDisplayValue("TemporaryPass123!")).not.toBeInTheDocument();
   });
 
-  it("pre-fills edit data, omits passwords, and replaces the updated row", async () => {
+  it("pre-fills edit data, omits passwords, and reactivates the updated row", async () => {
     const user = userEvent.setup();
+    residentApi.fetchResidents.mockResolvedValue([
+      { ...resident, isActive: false, status: "Inactiv" },
+    ]);
     residentApi.updateResident.mockResolvedValue({
       ...resident,
       firstName: "Mariana",
-      isActive: false,
+      isActive: true,
       name: "Mariana Popescu",
-      status: "Inactiv",
+      status: "Activ",
     });
     renderResidents();
     await screen.findByText("Maria Popescu");
@@ -172,7 +177,7 @@ describe("Residents live directory", () => {
     expect(screen.queryByLabelText("Parolă temporară")).not.toBeInTheDocument();
     await user.clear(screen.getByLabelText("Prenume"));
     await user.type(screen.getByLabelText("Prenume"), "Mariana");
-    await user.selectOptions(screen.getByLabelText("Stare cont"), "false");
+    await user.selectOptions(screen.getByLabelText("Stare cont"), "true");
     await user.click(
       screen.getByRole("button", { name: "Salvează modificările" }),
     );
@@ -180,7 +185,17 @@ describe("Residents live directory", () => {
     const updatedRow = await screen.findByRole("row", {
       name: /Mariana Popescu/,
     });
-    expect(within(updatedRow).getByText("Inactiv")).toBeInTheDocument();
+    expect(residentApi.updateResident).toHaveBeenCalledWith(resident.id, {
+      firstName: "Mariana",
+      lastName: resident.lastName,
+      email: resident.email,
+      apartmentId: resident.apartmentId,
+      isActive: true,
+    });
+    expect(within(updatedRow).getByText("Activ")).toBeInTheDocument();
+    expect(
+      within(updatedRow).getByRole("button", { name: "Șterge Mariana Popescu" }),
+    ).toBeEnabled();
     expect(screen.queryByText("Maria Popescu")).not.toBeInTheDocument();
   });
 
@@ -211,15 +226,21 @@ describe("Residents live directory", () => {
     );
     const row = screen.getByRole("row", { name: /Maria Popescu/ });
     expect(within(row).getByText("Inactiv")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(row).getByRole("button", { name: "Editează Maria Popescu" }),
+      ).toHaveFocus(),
+    );
   });
 
-  it("redirects an expired administrator session to login", async () => {
+  it("notifies the application when the administrator session expires", async () => {
+    const onUnauthorized = vi.fn();
     residentApi.fetchResidents.mockRejectedValue(
       new ApiError(401, "UNAUTHENTICATED", "Authentication required."),
     );
 
-    renderResidents();
+    renderResidents(onUnauthorized);
 
-    await waitFor(() => expect(window.location.pathname).toBe("/"));
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledOnce());
   });
 });
