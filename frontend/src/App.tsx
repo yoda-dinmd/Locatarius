@@ -18,7 +18,11 @@ type IdentityState =
   | { status: "ready"; user: SessionUser | null }
   | { status: "error" };
 
-function renderAuthenticatedRoute(path: string, user: SessionUser) {
+function renderAuthenticatedRoute(
+  path: string,
+  user: SessionUser,
+  onUnauthorized: () => void,
+) {
   if (/^\/transparency(?:\/version-1)?\/?$/.test(path)) {
     return <TransparencyPage user={user} />;
   }
@@ -50,7 +54,7 @@ function renderAuthenticatedRoute(path: string, user: SessionUser) {
   }
 
   if (path === "/residents" && user.role === "admin") {
-    return <Residents user={user} />;
+    return <Residents user={user} onUnauthorized={onUnauthorized} />;
   }
 
   // Unknown, sign-in or role-restricted paths fall back to the dashboard.
@@ -77,6 +81,11 @@ export default function App() {
           setIdentity({ status: "error" });
         }
       });
+  }, []);
+
+  const handleUnauthorized = useCallback(() => {
+    window.history.replaceState(null, "", "/");
+    setIdentity({ status: "ready", user: null });
   }, []);
 
   useEffect(() => {
@@ -130,5 +139,5 @@ export default function App() {
     return <ChangePassword />;
   }
 
-  return renderAuthenticatedRoute(path, user);
+  return renderAuthenticatedRoute(path, user, handleUnauthorized);
 }
