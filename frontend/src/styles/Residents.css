@@ -44,12 +44,12 @@
   line-height: 1;
 }
 
-.resident-add-button:hover {
+.resident-add-button:not(:disabled):hover {
   background: #056b5c;
   transform: translateY(-1px);
 }
 
-.resident-add-button:active {
+.resident-add-button:not(:disabled):active {
   transform: translateY(0);
 }
 
@@ -57,6 +57,12 @@
 .resident-action-button:focus-visible {
   outline: 3px solid #1682721f;
   outline-offset: 2px;
+}
+
+.resident-add-button:disabled,
+.resident-action-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .residents-card {
@@ -192,7 +198,7 @@
   fill: currentColor;
 }
 
-.resident-action-button:hover {
+.resident-action-button:not(:disabled):hover {
   border-color: #168272;
   background: #e4f2ed;
 }
@@ -201,7 +207,7 @@
   color: #b43e43;
 }
 
-.resident-action-button--danger:hover {
+.resident-action-button--danger:not(:disabled):hover {
   border-color: #b43e43;
   background: #ffffff;
 }
