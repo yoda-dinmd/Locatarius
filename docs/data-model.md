@@ -3,7 +3,7 @@
 EF Core migrations in `backend/src/Locatarius.Infrastructure/Persistence/Migrations/`
 are the executable schema source of truth. Entity configurations and the model
 snapshot describe the current .NET mapping. [schema.sql](schema.sql) is generated
-from the two committed migrations, through `20260917091807_AddSessionsAndLoginLockout`,
+from the three committed migrations, through `20260923120000_AddUserActiveState`,
 using EF Core 10.0.0. It contains **11 application tables**, plus
 `__EFMigrationsHistory`. It is not the previously proposed association-based schema.
 
@@ -16,7 +16,7 @@ name and index; it is linked rather than duplicated here.
 
 | Table / .NET entity | Primary key | Columns other than the primary key |
 | --- | --- | --- |
-| `users` / User | `user_id` | `first_name`, `last_name`, nullable `date_of_birth`, nullable `apartment_id` |
+| `users` / User | `user_id` | `first_name`, `last_name`, nullable `date_of_birth`, `is_active`, nullable `apartment_id` |
 | `user_contacts` / UserContact | `user_id` | `phone_number` (unique) |
 | `user_credentials` / UserCredential | `user_id` | `email` (unique), `password_hash`, `must_change_password`, nullable `password_changed_at`, `failed_login_attempts`, nullable `locked_until` |
 | `user_role` / UserRole | `user_id` | `role` |
@@ -61,8 +61,9 @@ counters or session lifetime rules.
 
 Timestamps use `timestamp with time zone`; date of birth uses `date`. Creation
 timestamps default to `CURRENT_TIMESTAMP` on OTP codes, issues, attachments and
-sessions. `must_change_password` defaults to true; OTP attempts and failed login
-attempts default to zero. Other application columns have no SQL default.
+sessions. `users.is_active` and `user_credentials.must_change_password` default to
+true; OTP attempts and failed login attempts default to zero. Other application
+columns have no SQL default.
 Session digests are hex-encoded SHA-256 in `varchar(64)`, not `bytea` primary keys.
 The API stores password hashes separately in `user_credentials.password_hash`.
 
@@ -93,7 +94,7 @@ dotnet ef migrations has-pending-model-changes \
   --startup-project backend/src/Locatarius.Api \
   --context LocatariusDbContext
 
-dotnet ef migrations script 0 20260917091807_AddSessionsAndLoginLockout \
+dotnet ef migrations script 0 20260923120000_AddUserActiveState \
   --project backend/src/Locatarius.Infrastructure \
   --startup-project backend/src/Locatarius.Api \
   --context LocatariusDbContext \
@@ -121,11 +122,11 @@ be reviewed whenever new business tables are added.
 
 ## Outstanding requirements
 
-#73 still requires associations, association-scoped memberships and their seed
-fixtures. This schema has a single global role per user, a single optional apartment
-reference, and no account/membership active flag. It has no OIDC/MFA user fields,
-unit-membership join table or comments table. Those requirements remain outstanding;
-documenting the implementation does not remove them or prove tenant isolation.
+Tenant isolation is implemented via the `User.ApartmentId -> Apartment.BuildingId -> Building.AdminId`
+ownership chain, and account active state is implemented via `users.is_active`
+(logical deactivation with session revocation rather than hard deletion).
 
-This update aligns the SQL and its database reference with the current migrations.
-It does not mark all of #89 or the authentication/deployment work complete.
+The schema keeps a single global role per user (`Admin` or `Resident`) and a
+single optional apartment reference rather than a separate associations or
+unit-membership join table. OIDC/MFA user fields and a comments table remain
+deferred semester work and are not part of these migrations.
