@@ -162,3 +162,11 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
 VALUES ('20260917091807_AddSessionsAndLoginLockout', '10.0.0');
 
 COMMIT;
+
+START TRANSACTION;
+ALTER TABLE users ADD is_active boolean NOT NULL DEFAULT TRUE;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20260923120000_AddUserActiveState', '10.0.0');
+
+COMMIT;
