@@ -1,0 +1,1720 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="TUM secure application: scope, implementation contracts and assessment evidence">
+      
+      
+        <meta name="author" content="Locatarius Team">
+      
+      
+      
+        <link rel="prev" href="../operations-and-testing/">
+      
+      
+        <link rel="next" href="../sources/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Requirement traceability - Locatarius Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#requirement-to-evidence-traceability" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Locatarius Documentation" class="md-header__button md-logo" aria-label="Locatarius Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Locatarius Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Requirement traceability
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/yoda-dinmd/Locatarius" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yoda-dinmd/Locatarius
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Locatarius Documentation" class="md-nav__button md-logo" aria-label="Locatarius Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Locatarius Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/yoda-dinmd/Locatarius" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yoda-dinmd/Locatarius
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scope and delivery
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Scope and delivery
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solution-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Product and screens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mvp-roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Two-phase roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../internship-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internship backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deferred-backlog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deferred backlog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../openproject/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenProject snapshots
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-case-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stories and use cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Implementation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Implementation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../local-https/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local HTTPS and containers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reviews/2026-09-20-consistency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container and CI review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backend-auth-integration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backend auth integration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../frontend-mockups/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Screen mockups
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sprint-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Internship acceptance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api-catalog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-patterns/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Detailed use cases
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Detailed use cases
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-cases/UC-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UC-01 — Sign in and out
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-cases/UC-02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UC-02 — Manage residents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-cases/UC-03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UC-03 — Own profile and password
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-cases/UC-04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UC-04 — Building and unit register
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-cases/UC-05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UC-05 — Report and read tickets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-cases/UC-06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UC-06 — Comments and resolution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../use-cases/UC-07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UC-07 — MFA and provider login
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security and assessment
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security and assessment
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations-and-testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls, tests and runbooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirement traceability
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirement traceability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#verification-summary-8-december-2026-commit-4c23864" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification summary (8 December 2026, commit 4c23864)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#product-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Product contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#university-guidelines-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        University guidelines coverage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-infrastructure-drill-evidence-78-86-89-119" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local infrastructure &amp; drill evidence (#78, #86, #89, #119)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#verification-summary-8-december-2026-commit-4c23864" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verification summary (8 December 2026, commit 4c23864)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#product-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Product contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#university-guidelines-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        University guidelines coverage
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-infrastructure-drill-evidence-78-86-89-119" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local infrastructure &amp; drill evidence (#78, #86, #89, #119)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="requirement-to-evidence-traceability">Requirement-to-evidence traceability</h1>
+<p><strong>Scheduling update (16 September):</strong> <a href="../internship-backlog/">the current internship backlog</a> takes precedence over former Sprint 2/3 scheduling below. “Sprint 1” identifies the authentication scope carried through the remaining internship; account lists/access management and profile editing were originally deferred, with building-scoped resident CRUD and issues subsequently delivered in the final security and E2E sprint.</p>
+<p>Implemented items below were verified on <strong>8 December 2026</strong> against <code>main</code> commit <code>4c23864</code> (including PRs through <code>#39</code>). Unimplemented semester items (MFA/TOTP, OAuth 2.0/OIDC, ticket comments, and production cloud/KMS encryption) remain explicitly marked as <strong>Deferred / not implemented</strong> or <strong>Partially implemented</strong>. Full execution details are recorded in <a href="../validation/#backup-restore-session-invalidation-drill-119-8-december-2026">validation</a>.</p>
+<h2 id="verification-summary-8-december-2026-commit-4c23864">Verification summary (8 December 2026, commit <code>4c23864</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Verification suite</th>
+<th>Command</th>
+<th>Observed result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backend Release build &amp; CVE gate</td>
+<td><code>dotnet build backend/Locatarius.slnx --configuration Release --warnaserror</code></td>
+<td>Succeeded (<code>0</code> warnings, <code>0</code> errors)</td>
+</tr>
+<tr>
+<td>Backend xUnit + HTTP + PostgreSQL 18 Testcontainers</td>
+<td><code>dotnet test backend/Locatarius.slnx --configuration Release --no-build</code></td>
+<td><strong>276 passed, 0 failed, 0 skipped</strong> (<code>43 s</code>)</td>
+</tr>
+<tr>
+<td>Frontend Vitest unit &amp; component tests</td>
+<td><code>npm --prefix frontend test -- --run</code></td>
+<td><strong>81 passed, 0 failed</strong> across <code>8</code> test files</td>
+</tr>
+<tr>
+<td>Frontend lint &amp; production build</td>
+<td><code>npm --prefix frontend run lint &amp;&amp; npm --prefix frontend run build</code></td>
+<td>ESLint <code>0</code> errors; Vite build succeeded (<code>50</code> modules)</td>
+</tr>
+<tr>
+<td>Local HTTPS E2E &amp; privilege smoke suite</td>
+<td><code>python3 scripts/smoke-local.py --recreate</code> (CI <code>backend</code> job on <code>4c23864</code>)</td>
+<td>Passed (TLS, CSP, audit redaction, E2E onboarding/RBAC/401 revocation, rate limits, DB grants)</td>
+</tr>
+<tr>
+<td>Backup restore &amp; session invalidation drill</td>
+<td>Timed <code>pg_dump</code> -&gt; disposable PostgreSQL 18.6 restore -&gt; <code>DELETE FROM sessions;</code> (<a href="../validation/#backup-restore-session-invalidation-drill-119-8-december-2026">validation</a>)</td>
+<td>Passed (<code>0.346 s</code> dump, <code>0.373 s</code> restore, <code>0.106 s</code> session wipe; all 4 pre-backup cookies returned <code>401</code>; all 9 users / 2 buildings / 7 apartments / 4 issues preserved)</td>
+</tr>
+<tr>
+<td>Documentation strict build</td>
+<td><code>mkdocs build --strict</code></td>
+<td>Passed (<code>0</code> warnings/errors)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="product-contract">Product contract</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Story / use case</th>
+<th>UI / API</th>
+<th>Tables</th>
+<th>Status &amp; commits</th>
+<th>Verification evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secure login, session &amp; logout</td>
+<td><code>#62</code>, <code>#64</code> / <a href="../use-cases/UC-01/">UC-01</a></td>
+<td><code>LoginPage.tsx</code>, <code>api/client.ts</code> / <code>/api/auth/{csrf,login,logout,me}</code></td>
+<td><code>users</code>, <code>user_credentials</code>, <code>user_role</code>, <code>sessions</code></td>
+<td><strong>Verified</strong> (<code>781d7fd</code>, <code>8898d13</code>, <code>77c434c</code>, <code>a438d83</code>)</td>
+<td><code>dotnet test</code> (276/276 incl. <code>AuthHttpTests</code>, <code>AuthenticationServiceTests</code>, <code>PostgresAuthenticationTests</code>, <code>SessionActivityTests</code>); <code>vitest</code> (<code>auth.test.ts</code> 16/16, <code>App.test.tsx</code> 20/20); <code>smoke-local.py</code></td>
+</tr>
+<tr>
+<td>Admin creates residents</td>
+<td><code>#63</code> / <a href="../use-cases/UC-02/">UC-02</a></td>
+<td><code>Residents.tsx</code>, <code>ResidentFormDialog.tsx</code> / <code>POST /api/residents</code>, <code>GET /api/apartments</code></td>
+<td><code>users</code>, <code>user_credentials</code>, <code>user_role</code>, <code>apartments</code>, <code>buildings</code></td>
+<td><strong>Verified</strong> (<code>83b1525</code>, <code>c1f303c</code>, <code>fa21ae7</code>, <code>c1d8e32</code>)</td>
+<td><code>dotnet test</code> (276/276 incl. <code>ResidentCreationPersistenceTests</code>, <code>PostgresResidentCreationTests</code>, <code>ResidentAdministrationHttpTests</code>); <code>vitest</code> (<code>ResidentFormDialog.test.tsx</code> 11/11, <code>Residents.test.tsx</code> 7/7); <code>smoke-local.py</code></td>
+</tr>
+<tr>
+<td>Registered user authenticates &amp; accesses permitted pages</td>
+<td><code>#64</code> / <a href="../use-cases/UC-01/">UC-01</a></td>
+<td><code>App.tsx</code>, <code>ChangePassword.tsx</code> / <code>/api/auth/{me,change-password}</code></td>
+<td><code>users</code>, <code>user_credentials</code>, <code>user_role</code>, <code>sessions</code></td>
+<td><strong>Verified</strong> (<code>2ac89c2</code>, <code>32287e7</code>, <code>eb84cd0</code>, <code>8898d13</code>, <code>a438d83</code>)</td>
+<td><code>dotnet test</code> (276/276 incl. <code>AuthIdentityHttpTests</code>, <code>SessionAuthorizationServiceTests</code>); <code>vitest</code> (<code>App.test.tsx</code> 20/20, <code>auth.test.ts</code> 16/16); <code>smoke-local.py</code></td>
+</tr>
+<tr>
+<td>Admin lists, updates &amp; deactivates residents</td>
+<td><code>#81</code>, <code>#82</code>, <code>#116</code> / <a href="../use-cases/UC-02/">UC-02</a></td>
+<td><code>Residents.tsx</code>, <code>ResidentFormDialog.tsx</code>, <code>ConfirmResidentDeactivation.tsx</code> / <code>GET/PUT/DELETE /api/residents</code></td>
+<td><code>users</code> (<code>is_active</code>), <code>sessions</code>, <code>apartments</code>, <code>buildings</code></td>
+<td><strong>Verified</strong> (<code>77c434c</code>, <code>fa21ae7</code>, <code>c1d8e32</code>, <code>4c23864</code>)</td>
+<td><code>dotnet test</code> (276/276 incl. <code>ResidentAdministrationHttpTests</code>); <code>vitest</code> (<code>residents.test.ts</code> 3/3, <code>Residents.test.tsx</code> 7/7, <code>ResidentFormDialog.test.tsx</code> 11/11); <code>smoke-local.py</code> (instant <code>401</code> after <code>DELETE</code>)</td>
+</tr>
+<tr>
+<td>Own first-login password management (profile editing deferred)</td>
+<td><code>#64</code>, <code>#76</code>, <code>#94</code> / <a href="../use-cases/UC-03/">UC-03</a></td>
+<td><code>ChangePassword.tsx</code> / <code>POST /api/auth/change-password</code></td>
+<td><code>users</code>, <code>user_credentials</code>, <code>sessions</code></td>
+<td><strong>Partially implemented</strong> (<code>32287e7</code>, <code>602da57</code>, <code>8898d13</code>)</td>
+<td>Forced first-login password rotation verified in <code>AuthIdentityHttpTests</code>, <code>ChangePasswordRequestValidatorTests</code>, and <code>smoke-local.py</code>; general profile editing remains deferred</td>
+</tr>
+<tr>
+<td>Building &amp; apartment lookup (full register CRUD deferred)</td>
+<td><code>#73</code>, <code>#94</code>, <code>#82</code> / <a href="../use-cases/UC-04/">UC-04</a></td>
+<td><code>Residents.tsx</code> apartment selector / <code>GET /api/apartments</code></td>
+<td><code>address</code>, <code>buildings</code>, <code>apartments</code></td>
+<td><strong>Partially implemented</strong> (<code>5bd2b1f</code>, <code>c1f303c</code>, <code>c1d8e32</code>, <code>4c23864</code>)</td>
+<td>Schema, seeding, and admin-scoped <code>GET /api/apartments</code> verified in <code>PostgresDatabaseSeederTests</code> and <code>ResidentAdministrationHttpTests</code>; building/unit CRUD screens remain deferred</td>
+</tr>
+<tr>
+<td>Building-scoped issue reporting &amp; admin triage</td>
+<td><code>#95</code>, <code>#117</code>, <code>#118</code> / <a href="../use-cases/UC-05/">UC-05</a>, <a href="../use-cases/UC-06/">UC-06</a></td>
+<td><code>IssuesPage</code>, <code>ReportIssuePage</code>, <code>IssueDetailsPage</code>, <code>IssueTriage</code> / <code>GET/POST/PATCH /api/issues</code></td>
+<td><code>issues</code>, <code>buildings</code>, <code>apartments</code>, <code>users</code></td>
+<td><strong>Verified (comments deferred)</strong> (<code>033f429</code>, <code>3f5f284</code>, <code>812e1cf</code>)</td>
+<td><code>dotnet test</code> (276/276 incl. <code>IssuesHttpTests</code>); <code>vitest</code> (<code>issues.test.ts</code> 17/17, <code>ReportIssuePage.test.tsx</code> 3/3, <code>IssueTriage.test.tsx</code> 4/4); private comment threads (<code>UC-06</code>) remain deferred</td>
+</tr>
+<tr>
+<td>MFA (TOTP) &amp; OAuth 2.0 / OIDC login</td>
+<td><a href="../use-cases/UC-07/">UC-07</a></td>
+<td>Not implemented</td>
+<td><code>users</code>, <code>sessions</code></td>
+<td><strong>Deferred / not implemented</strong></td>
+<td>Retained as explicit semester/Phase 2 scope per <a href="../operations-and-testing/">operations and testing</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="university-guidelines-coverage">University guidelines coverage</h2>
+<p>Source: <strong>DAS_internship requirements.pdf</strong>. The technical requirements apply across the semester; pp. 3–5 explicitly permit selecting a subset for September. Numeric/API/product details are project decisions.</p>
+<table>
+<thead>
+<tr>
+<th>University requirement / page</th>
+<th>Status &amp; implementation commits</th>
+<th>Verification command &amp; observed proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encryption in transit &amp; at rest, pp. 1–2 (<code>SEC-04</code>)</td>
+<td><strong>Partially implemented</strong> (<code>555c9c0</code>, <code>a438d83</code>): local HTTPS TLS 1.2/1.3 via nginx + persisted Data Protection key volume; host disk/backup encryption and external KMS remain deployment work</td>
+<td><code>python3 scripts/smoke-local.py --recreate</code> (HTTP 301-&gt;HTTPS, CA-verified TLS, container recreation preserves CSRF keys); <a href="../validation/#local-78-verification-20-september-2026">validation</a></td>
+</tr>
+<tr>
+<td>Secure hashing, p. 1 (<code>SEC-01</code>)</td>
+<td><strong>Verified</strong> (<code>118a14b</code>, <code>c4dfc44</code>, <code>f126384</code>, <code>f48cda1</code>, <code>77c434c</code>): <code>PBKDF2-HMAC-SHA512</code> (<code>220,000</code> iterations, 16-byte random salt, <code>FixedTimeEquals</code>, transparent login rehash)</td>
+<td><code>dotnet test backend/Locatarius.slnx --configuration Release --no-build</code> (<code>PasswordHasherTests</code>, <code>AuthenticationServiceTests</code> — included in 276/276 passed)</td>
+</tr>
+<tr>
+<td>MFA, p. 1 (<code>SEC-05</code>)</td>
+<td><strong>Deferred / not implemented</strong> (<code>UC-07</code>)</td>
+<td>Not implemented; documented as residual risk in <a href="../operations-and-testing/">operations and testing</a></td>
+</tr>
+<tr>
+<td>OAuth 2.0 / OIDC, p. 1 (<code>SEC-06</code>)</td>
+<td><strong>Deferred / not implemented</strong> (<code>UC-07</code>)</td>
+<td>Not implemented; documented as residual risk in <a href="../operations-and-testing/">operations and testing</a></td>
+</tr>
+<tr>
+<td>Input validation &amp; secure errors, p. 1 (<code>SEC-01</code>)</td>
+<td><strong>Verified</strong> (<code>697bddc</code>, <code>f6c7cdf</code>, <code>ee84cf4</code>, <code>033f429</code>, <code>77c434c</code>): 16 KiB body cap (<code>413</code>), <code>application/json</code> check (<code>415</code>), allowlisted JSON keys, unpaired-surrogate rejection, <code>ApiErrors</code> safe envelope</td>
+<td><code>dotnet test backend/Locatarius.slnx --configuration Release --no-build</code> (<code>AuthHttpTests</code>, <code>ChangePasswordRequestValidatorTests</code>, <code>ResidentAdministrationHttpTests</code>, <code>IssuesHttpTests</code> — 276/276 passed)</td>
+</tr>
+<tr>
+<td>XSS &amp; CSP, pp. 1–2 (<code>SEC-03</code>)</td>
+<td><strong>Verified</strong> (<code>a438d83</code>, <code>8898d13</code>): React text escaping, zero <code>localStorage</code>/<code>sessionStorage</code> auth, nginx <code>Content-Security-Policy</code>, <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: no-referrer</code> (<code>style-src 'unsafe-inline'</code> retained only for 2 inline chart styles in <code>TransparencyPage.tsx</code>)</td>
+<td><code>python3 scripts/smoke-local.py --recreate</code> (asserts exact CSP/<code>nosniff</code>/<code>no-referrer</code> on SPA routes, 404 API errors, and <code>/api/auth/csrf</code>); <code>npm --prefix frontend test -- --run</code> (<code>auth.test.ts</code> 16/16, <code>App.test.tsx</code> 20/20 confirm empty browser storage)</td>
+</tr>
+<tr>
+<td>CSRF &amp; secure cookies, p. 2 (<code>SEC-03</code>)</td>
+<td><strong>Verified</strong> (<code>781d7fd</code>, <code>26c76a5</code>, <code>8898d13</code>, <code>555c9c0</code>): <code>__Host-locatarius</code> (<code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code>, <code>Path=/</code>), in-memory <code>X-CSRF-TOKEN</code> client with 1x <code>403 CSRF_INVALID</code> retry</td>
+<td><code>dotnet test</code> (<code>AuthHttpTests</code>, 276/276); <code>vitest</code> (<code>auth.test.ts</code> 16/16); <code>smoke-local.py --recreate</code> (403 without CSRF, cookie flag assertions, replay after logout rejected with <code>401</code>)</td>
+</tr>
+<tr>
+<td>SQL injection &amp; session timeout/lockout, p. 2 (<code>SEC-01</code>)</td>
+<td><strong>Verified</strong> (<code>5bd2b1f</code>, <code>781d7fd</code>, <code>eb84cd0</code>, <code>c1d8e32</code>): EF Core parameterized queries + <code>FromSqlInterpolated</code>, 5m restricted / 30m idle / 8h absolute expiry, PostgreSQL <code>FOR UPDATE</code> 5-strike lockout, <code>401</code> frontend PII eviction</td>
+<td><code>dotnet test</code> (<code>PostgresAuthenticationTests</code>, <code>SessionActivityTests</code>, <code>SessionAuthorizationServiceTests</code> — 276/276 passed); <code>vitest</code> (<code>Residents.test.tsx</code> 7/7)</td>
+</tr>
+<tr>
+<td>Patching &amp; dependency hygiene, p. 2 (<code>SEC-07</code>)</td>
+<td><strong>Verified</strong> (<code>1dd5f98</code> / <code>bd92bee</code>, <code>#120</code>): upgraded <code>System.Security.Cryptography.Pkcs</code> and <code>System.Security.Cryptography.Xml</code> to <code>10.0.13</code> resolving <code>NU1902</code>/<code>NU1903</code>; CI builds with <code>--warnaserror</code></td>
+<td><code>dotnet build backend/Locatarius.slnx --configuration Release --warnaserror</code> (<code>0</code> warnings, <code>0</code> errors); GitHub Actions <code>Validate</code> workflow green on <code>4c23864</code></td>
+</tr>
+<tr>
+<td>RBAC, tenant isolation &amp; DB least privilege, p. 2 (<code>SEC-02</code>)</td>
+<td><strong>Verified</strong> (<code>555c9c0</code>, <code>c1f303c</code>, <code>033f429</code>, <code>77c434c</code>, <code>4c23864</code>): <code>SessionAuthorizationService</code>, <code>Building.AdminId</code> query scoping (indistinguishable <code>404</code>), 3 PostgreSQL roles (<code>locatarius_admin</code>, non-superuser <code>locatarius_migrator</code>, DML-only <code>locatarius_app</code>)</td>
+<td><code>dotnet test</code> (<code>SessionAuthorizationServiceTests</code>, <code>ResidentAdministrationHttpTests</code>, <code>IssuesHttpTests</code> — 276/276); <code>smoke-local.py --recreate</code> (403 resident-&gt;admin + live SQL privilege checks); <a href="../data-model/">data-model</a></td>
+</tr>
+<tr>
+<td>Backup &amp; recovery, p. 2 (<code>SEC-04</code>)</td>
+<td><strong>Verified locally (cloud encryption deferred)</strong> (<code>4c23864</code>, <code>#119</code>): timed logical <code>pg_dump</code> + disposable PostgreSQL 18.6 restore + <code>DELETE FROM sessions;</code> + data/RBAC/401-replay verification</td>
+<td><a href="../validation/#backup-restore-session-invalidation-drill-119-8-december-2026">validation</a>: <code>0.346 s</code> dump (<code>24,860</code> B), <code>0.373 s</code> restore, <code>0.106 s</code> session wipe; all business rows preserved; all 4 pre-backup cookie replays returned <code>401</code></td>
+</tr>
+<tr>
+<td>Threat model &amp; risk assessment, p. 2</td>
+<td><strong>Verified</strong> (<code>a8f1121</code>, <code>36eca72</code>, <code>555c9c0</code>): threat table, control matrix, and honest residual risks maintained in <a href="../operations-and-testing/">operations and testing</a></td>
+<td><code>mkdocs build --strict</code> (<code>0</code> warnings/errors); mapped to automated tests in this table</td>
+</tr>
+<tr>
+<td>Incident response &amp; redacted audit logging, p. 2 (<code>SEC-07</code>)</td>
+<td><strong>Verified</strong> (<code>af46cae</code> / <code>a438d83</code>, <code>#86</code>, <code>#119</code>): <code>SecurityAuditLogger</code> emits 8 structured UUID-only event codes with zero credential/PII leakage; stolen-cookie containment rehearsed via <code>DELETE FROM sessions;</code> and <code>DELETE /api/residents/{id}</code></td>
+<td><code>dotnet test</code> (<code>SecurityAuditLoggerTests</code> — included in 276/276 passed); <code>smoke-local.py</code> (Docker log audit-event &amp; redaction checks); <a href="../validation/#backup-restore-session-invalidation-drill-119-8-december-2026">validation</a> (pre-backup cookies return <code>401</code>)</td>
+</tr>
+<tr>
+<td>Presentation &amp; control explanation, pp. 2–5</td>
+<td><strong>Verified</strong> (<code>operations-and-testing.md</code>, <code>traceability.md</code>, <code>validation.md</code>)</td>
+<td>Five-point rubric (problem, relevance, implementation, test, limitations) documented across security controls and backed by live commits/test logs</td>
+</tr>
+</tbody>
+</table>
+<p>The guidelines' illustrative CAPTCHA/uploads are not selected features. Their presence in a list of possible controls does not require building file handling or bot challenges. Required semester MFA/OAuth entries are retained separately above.</p>
+<h2 id="local-infrastructure-drill-evidence-78-86-89-119">Local infrastructure &amp; drill evidence (<code>#78</code>, <code>#86</code>, <code>#89</code>, <code>#119</code>)</h2>
+<ul>
+<li><strong>Local HTTPS &amp; container isolation (<code>#78</code>):</strong> <a href="../local-https/">local HTTPS runbook</a> and <a href="../validation/#local-78-verification-20-september-2026">validation record</a> (<code>555c9c0</code>).</li>
+<li><strong>CSP, redacted security audit logging &amp; E2E smoke suite (<code>#86</code>):</strong> <code>af46cae</code> / <code>a438d83</code>, verified on every PR by <code>.github/workflows/validate.yml</code> (<code>scripts/smoke-local.py --recreate</code>).</li>
+<li><strong>Database schema alignment (<code>#89</code>):</strong> <code>ae20fd4</code>, <code>02add58</code> / <code>4c23864</code>, aligning <a href="../data-model/">data-model.md</a> and <a href="../schema.sql">schema.sql</a> with Migration 3 (<code>20260923120000_AddUserActiveState</code>).</li>
+<li><strong>Backup restore, session invalidation drill &amp; verified test counts (<code>#119</code>):</strong> <a href="../validation/#backup-restore-session-invalidation-drill-119-8-december-2026">validation record</a> and <a href="../validation/#automated-test-verification-119-8-december-2026">automated test verification</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
