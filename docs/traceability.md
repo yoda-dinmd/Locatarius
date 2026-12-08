@@ -1,53 +1,60 @@
 # Requirement-to-evidence traceability
 
-**Scheduling update (16 September):** [the current internship backlog](internship-backlog.md) takes precedence over former Sprint 2/3 scheduling below. “Sprint 1” identifies the authentication scope carried through the remaining internship; account lists/access management and profile editing are deferred. Full-product screens and contracts are future scope unless required by current tasks.
+**Scheduling update (16 September):** [the current internship backlog](internship-backlog.md) takes precedence over former Sprint 2/3 scheduling below. “Sprint 1” identifies the authentication scope carried through the remaining internship; account lists/access management and profile editing were originally deferred, with building-scoped resident CRUD and issues subsequently delivered in the final security and E2E sprint.
 
-Implementation and evidence items below are **planned / not verified**. For each completed item, record the commit, test command, execution date, observed result and evidence link. Documentation validation and application security testing are separate checks.
+Implemented items below were verified on **8 December 2026** against `main` commit `4c23864` (including PRs through `#39`). Unimplemented semester items (MFA/TOTP, OAuth 2.0/OIDC, ticket comments, and production cloud/KMS encryption) remain explicitly marked as **Deferred / not implemented** or **Partially implemented**. Full execution details are recorded in [validation](validation.md#backup-restore-session-invalidation-drill-119-8-december-2026).
+
+## Verification summary (8 December 2026, commit `4c23864`)
+
+| Verification suite | Command | Observed result |
+| --- | --- | --- |
+| Backend Release build & CVE gate | `dotnet build backend/Locatarius.slnx --configuration Release --warnaserror` | Succeeded (`0` warnings, `0` errors) |
+| Backend xUnit + HTTP + PostgreSQL 18 Testcontainers | `dotnet test backend/Locatarius.slnx --configuration Release --no-build` | **276 passed, 0 failed, 0 skipped** (`43 s`) |
+| Frontend Vitest unit & component tests | `npm --prefix frontend test -- --run` | **81 passed, 0 failed** across `8` test files |
+| Frontend lint & production build | `npm --prefix frontend run lint && npm --prefix frontend run build` | ESLint `0` errors; Vite build succeeded (`50` modules) |
+| Local HTTPS E2E & privilege smoke suite | `python3 scripts/smoke-local.py --recreate` (CI `backend` job on `4c23864`) | Passed (TLS, CSP, audit redaction, E2E onboarding/RBAC/401 revocation, rate limits, DB grants) |
+| Backup restore & session invalidation drill | Timed `pg_dump` -> disposable PostgreSQL 18.6 restore -> `DELETE FROM sessions;` ([validation](validation.md#backup-restore-session-invalidation-drill-119-8-december-2026)) | Passed (`0.346 s` dump, `0.373 s` restore, `0.106 s` session wipe; all 4 pre-backup cookies returned `401`; all 9 users / 2 buildings / 7 apartments / 4 issues preserved) |
+| Documentation strict build | `mkdocs build --strict` | Passed (`0` warnings/errors) |
 
 ## Product contract
 
-| Requirement | Story/use case | UI / API | Tables | Acceptance |
-| --- | --- | --- | --- | --- |
-| Secure login/session/logout | Sprint 1 #62 and #64 / [UC-01](use-cases/UC-01.md) | Sign in, selector / auth routes | users, sessions, memberships, associations | S1-62-01–11 |
-| Admin creates residents | Sprint 1 #63 / [UC-02](use-cases/UC-02.md) | Users / scoped users routes | users, memberships, roles | S1-63-01–05 |
-| Registered user authenticates and accesses permitted pages | Sprint 1 #64 / [UC-01](use-cases/UC-01.md) | Login, protected routes / auth me/logout | users, sessions, memberships | S1-64-01–08 |
-| Admin lists and controls resident access | the deferred phase S2-US1 / [UC-02](use-cases/UC-02.md) | Users / scoped users routes | users, memberships | S2-ADM-01–04 |
-| Own profile/password management | the deferred phase S2-US2 / [UC-03](use-cases/UC-03.md) | Profile / auth me/password | users, sessions | S2-PRO-01–04 |
-| Building/unit register and current assignments | [UC-04](use-cases/UC-04.md) | Register, My units / buildings, units, residents | buildings, units, unit_memberships | P2-04-01–04 |
-| Private ticket reporting | [UC-05](use-cases/UC-05.md) | Tickets / tickets list/create/detail | tickets, unit_memberships, memberships | P2-05-01–04 |
-| Private discussion and resolution | [UC-06](use-cases/UC-06.md) | Ticket detail / comments, status | tickets, comments, memberships | P2-06-01–04 |
-| MFA/provider login | [UC-07](use-cases/UC-07.md) | Auth steps / mfa and oidc routes | users, sessions | P2-07-01–04 |
+| Requirement | Story / use case | UI / API | Tables | Status & commits | Verification evidence |
+| --- | --- | --- | --- | --- | --- |
+| Secure login, session & logout | `#62`, `#64` / [UC-01](use-cases/UC-01.md) | `LoginPage.tsx`, `api/client.ts` / `/api/auth/{csrf,login,logout,me}` | `users`, `user_credentials`, `user_role`, `sessions` | **Verified** (`781d7fd`, `8898d13`, `77c434c`, `a438d83`) | `dotnet test` (276/276 incl. `AuthHttpTests`, `AuthenticationServiceTests`, `PostgresAuthenticationTests`, `SessionActivityTests`); `vitest` (`auth.test.ts` 16/16, `App.test.tsx` 20/20); `smoke-local.py` |
+| Admin creates residents | `#63` / [UC-02](use-cases/UC-02.md) | `Residents.tsx`, `ResidentFormDialog.tsx` / `POST /api/residents`, `GET /api/apartments` | `users`, `user_credentials`, `user_role`, `apartments`, `buildings` | **Verified** (`83b1525`, `c1f303c`, `fa21ae7`, `c1d8e32`) | `dotnet test` (276/276 incl. `ResidentCreationPersistenceTests`, `PostgresResidentCreationTests`, `ResidentAdministrationHttpTests`); `vitest` (`ResidentFormDialog.test.tsx` 11/11, `Residents.test.tsx` 7/7); `smoke-local.py` |
+| Registered user authenticates & accesses permitted pages | `#64` / [UC-01](use-cases/UC-01.md) | `App.tsx`, `ChangePassword.tsx` / `/api/auth/{me,change-password}` | `users`, `user_credentials`, `user_role`, `sessions` | **Verified** (`2ac89c2`, `32287e7`, `eb84cd0`, `8898d13`, `a438d83`) | `dotnet test` (276/276 incl. `AuthIdentityHttpTests`, `SessionAuthorizationServiceTests`); `vitest` (`App.test.tsx` 20/20, `auth.test.ts` 16/16); `smoke-local.py` |
+| Admin lists, updates & deactivates residents | `#81`, `#82`, `#116` / [UC-02](use-cases/UC-02.md) | `Residents.tsx`, `ResidentFormDialog.tsx`, `ConfirmResidentDeactivation.tsx` / `GET/PUT/DELETE /api/residents` | `users` (`is_active`), `sessions`, `apartments`, `buildings` | **Verified** (`77c434c`, `fa21ae7`, `c1d8e32`, `4c23864`) | `dotnet test` (276/276 incl. `ResidentAdministrationHttpTests`); `vitest` (`residents.test.ts` 3/3, `Residents.test.tsx` 7/7, `ResidentFormDialog.test.tsx` 11/11); `smoke-local.py` (instant `401` after `DELETE`) |
+| Own first-login password management (profile editing deferred) | `#64`, `#76`, `#94` / [UC-03](use-cases/UC-03.md) | `ChangePassword.tsx` / `POST /api/auth/change-password` | `users`, `user_credentials`, `sessions` | **Partially implemented** (`32287e7`, `602da57`, `8898d13`) | Forced first-login password rotation verified in `AuthIdentityHttpTests`, `ChangePasswordRequestValidatorTests`, and `smoke-local.py`; general profile editing remains deferred |
+| Building & apartment lookup (full register CRUD deferred) | `#73`, `#94`, `#82` / [UC-04](use-cases/UC-04.md) | `Residents.tsx` apartment selector / `GET /api/apartments` | `address`, `buildings`, `apartments` | **Partially implemented** (`5bd2b1f`, `c1f303c`, `c1d8e32`, `4c23864`) | Schema, seeding, and admin-scoped `GET /api/apartments` verified in `PostgresDatabaseSeederTests` and `ResidentAdministrationHttpTests`; building/unit CRUD screens remain deferred |
+| Building-scoped issue reporting & admin triage | `#95`, `#117`, `#118` / [UC-05](use-cases/UC-05.md), [UC-06](use-cases/UC-06.md) | `IssuesPage`, `ReportIssuePage`, `IssueDetailsPage`, `IssueTriage` / `GET/POST/PATCH /api/issues` | `issues`, `buildings`, `apartments`, `users` | **Verified (comments deferred)** (`033f429`, `3f5f284`, `812e1cf`) | `dotnet test` (276/276 incl. `IssuesHttpTests`); `vitest` (`issues.test.ts` 17/17, `ReportIssuePage.test.tsx` 3/3, `IssueTriage.test.tsx` 4/4); private comment threads (`UC-06`) remain deferred |
+| MFA (TOTP) & OAuth 2.0 / OIDC login | [UC-07](use-cases/UC-07.md) | Not implemented | `users`, `sessions` | **Deferred / not implemented** | Retained as explicit semester/Phase 2 scope per [operations and testing](operations-and-testing.md) |
 
 ## University guidelines coverage
 
 Source: **DAS_internship requirements.pdf**. The technical requirements apply across the semester; pp. 3–5 explicitly permit selecting a subset for September. Numeric/API/product details are project decisions.
 
-| University requirement / page | Planned phase / implementation | Proof required |
+| University requirement / page | Status & implementation commits | Verification command & observed proof |
 | --- | --- | --- |
-| Encryption at rest/in transit, pp. 1–2 | Phase 1 HTTPS; phase 2 encrypted DB volume, backups and protected MFA keys, SEC-04 | Actual TLS headers/certificates/config, encryption/key-custody evidence, authorized decryption/restore |
-| Secure hashing, p. 1 | Phase 1 framework salted PBKDF2, SEC-01 | Correct/wrong password verification; two equal passwords yield distinct hashes |
-| MFA, p. 1 | Phase 2 local TOTP on both login paths, UC-07 / SEC-05 | Enrollment, invalid/replayed/rate-limited codes, no first-factor-only business access |
-| OAuth 2.0, p. 1 | Phase 2 one provider code+PKCE/OIDC flow, SEC-06 | Actual flow and tamper rejection; record lecturer's acceptance of BFF/session interpretation |
-| Input validation, secure errors, p. 1 | Phase 1 DTO rules/envelope; extend for phase 2 | S1 exact JSON/length/format tests; no secret/stack leakage |
-| XSS/CSP, pp. 1–2 | Phase 1 React escaping and CSP, SEC-03 | Browser script payload inert; delivered CSP and headers |
-| CSRF/secure cookies, p. 2 | Phase 1 antiforgery/session rules | Missing/mismatched-token rejection, cookie flags and replay tests |
-| SQL injection/session timeout, p. 2 | Phase 1 parameterized queries and server sessions | Injection inputs and expiry/logout/password-change tests |
-| Patching, p. 2 | Phase 1 CI scans then maintain, SEC-07 | Dependency scan, disposition and patch/retest record |
-| RBAC, p. 2 | Phase 1 role/membership checks and limited DB runtime role | Resident→admin and A→B failures; DB grants inspection |
-| Backup/recovery, p. 2 | Initial September restore; encrypted final restore, operations runbook | Timed fresh-DB restore, expected records, invalidated restored sessions |
-| Threat model/risk assessment, p. 2 | Phase 1 threat table; extend with MFA/OIDC/tickets | Reviewed threats, control→test links, residual risks |
-| Incident response, p. 2 | Initial plan then phase 2 drill | Timeline, containment/revocation, root cause, regression test |
-| Presentation and control explanation, pp. 2–5 | September and final demo | Each control: problem, relevance, implementation, test, limitations; all five students explain contributions |
+| Encryption in transit & at rest, pp. 1–2 (`SEC-04`) | **Partially implemented** (`555c9c0`, `a438d83`): local HTTPS TLS 1.2/1.3 via nginx + persisted Data Protection key volume; host disk/backup encryption and external KMS remain deployment work | `python3 scripts/smoke-local.py --recreate` (HTTP 301->HTTPS, CA-verified TLS, container recreation preserves CSRF keys); [validation](validation.md#local-78-verification-20-september-2026) |
+| Secure hashing, p. 1 (`SEC-01`) | **Verified** (`118a14b`, `c4dfc44`, `f126384`, `f48cda1`, `77c434c`): `PBKDF2-HMAC-SHA512` (`220,000` iterations, 16-byte random salt, `FixedTimeEquals`, transparent login rehash) | `dotnet test backend/Locatarius.slnx --configuration Release --no-build` (`PasswordHasherTests`, `AuthenticationServiceTests` — included in 276/276 passed) |
+| MFA, p. 1 (`SEC-05`) | **Deferred / not implemented** (`UC-07`) | Not implemented; documented as residual risk in [operations and testing](operations-and-testing.md) |
+| OAuth 2.0 / OIDC, p. 1 (`SEC-06`) | **Deferred / not implemented** (`UC-07`) | Not implemented; documented as residual risk in [operations and testing](operations-and-testing.md) |
+| Input validation & secure errors, p. 1 (`SEC-01`) | **Verified** (`697bddc`, `f6c7cdf`, `ee84cf4`, `033f429`, `77c434c`): 16 KiB body cap (`413`), `application/json` check (`415`), allowlisted JSON keys, unpaired-surrogate rejection, `ApiErrors` safe envelope | `dotnet test backend/Locatarius.slnx --configuration Release --no-build` (`AuthHttpTests`, `ChangePasswordRequestValidatorTests`, `ResidentAdministrationHttpTests`, `IssuesHttpTests` — 276/276 passed) |
+| XSS & CSP, pp. 1–2 (`SEC-03`) | **Verified** (`a438d83`, `8898d13`): React text escaping, zero `localStorage`/`sessionStorage` auth, nginx `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` (`style-src 'unsafe-inline'` retained only for 2 inline chart styles in `TransparencyPage.tsx`) | `python3 scripts/smoke-local.py --recreate` (asserts exact CSP/`nosniff`/`no-referrer` on SPA routes, 404 API errors, and `/api/auth/csrf`); `npm --prefix frontend test -- --run` (`auth.test.ts` 16/16, `App.test.tsx` 20/20 confirm empty browser storage) |
+| CSRF & secure cookies, p. 2 (`SEC-03`) | **Verified** (`781d7fd`, `26c76a5`, `8898d13`, `555c9c0`): `__Host-locatarius` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`), in-memory `X-CSRF-TOKEN` client with 1x `403 CSRF_INVALID` retry | `dotnet test` (`AuthHttpTests`, 276/276); `vitest` (`auth.test.ts` 16/16); `smoke-local.py --recreate` (403 without CSRF, cookie flag assertions, replay after logout rejected with `401`) |
+| SQL injection & session timeout/lockout, p. 2 (`SEC-01`) | **Verified** (`5bd2b1f`, `781d7fd`, `eb84cd0`, `c1d8e32`): EF Core parameterized queries + `FromSqlInterpolated`, 5m restricted / 30m idle / 8h absolute expiry, PostgreSQL `FOR UPDATE` 5-strike lockout, `401` frontend PII eviction | `dotnet test` (`PostgresAuthenticationTests`, `SessionActivityTests`, `SessionAuthorizationServiceTests` — 276/276 passed); `vitest` (`Residents.test.tsx` 7/7) |
+| Patching & dependency hygiene, p. 2 (`SEC-07`) | **Verified** (`1dd5f98` / `bd92bee`, `#120`): upgraded `System.Security.Cryptography.Pkcs` and `System.Security.Cryptography.Xml` to `10.0.13` resolving `NU1902`/`NU1903`; CI builds with `--warnaserror` | `dotnet build backend/Locatarius.slnx --configuration Release --warnaserror` (`0` warnings, `0` errors); GitHub Actions `Validate` workflow green on `4c23864` |
+| RBAC, tenant isolation & DB least privilege, p. 2 (`SEC-02`) | **Verified** (`555c9c0`, `c1f303c`, `033f429`, `77c434c`, `4c23864`): `SessionAuthorizationService`, `Building.AdminId` query scoping (indistinguishable `404`), 3 PostgreSQL roles (`locatarius_admin`, non-superuser `locatarius_migrator`, DML-only `locatarius_app`) | `dotnet test` (`SessionAuthorizationServiceTests`, `ResidentAdministrationHttpTests`, `IssuesHttpTests` — 276/276); `smoke-local.py --recreate` (403 resident->admin + live SQL privilege checks); [data-model](data-model.md) |
+| Backup & recovery, p. 2 (`SEC-04`) | **Verified locally (cloud encryption deferred)** (`4c23864`, `#119`): timed logical `pg_dump` + disposable PostgreSQL 18.6 restore + `DELETE FROM sessions;` + data/RBAC/401-replay verification | [validation](validation.md#backup-restore-session-invalidation-drill-119-8-december-2026): `0.346 s` dump (`24,860` B), `0.373 s` restore, `0.106 s` session wipe; all business rows preserved; all 4 pre-backup cookie replays returned `401` |
+| Threat model & risk assessment, p. 2 | **Verified** (`a8f1121`, `36eca72`, `555c9c0`): threat table, control matrix, and honest residual risks maintained in [operations and testing](operations-and-testing.md) | `mkdocs build --strict` (`0` warnings/errors); mapped to automated tests in this table |
+| Incident response & redacted audit logging, p. 2 (`SEC-07`) | **Verified** (`af46cae` / `a438d83`, `#86`, `#119`): `SecurityAuditLogger` emits 8 structured UUID-only event codes with zero credential/PII leakage; stolen-cookie containment rehearsed via `DELETE FROM sessions;` and `DELETE /api/residents/{id}` | `dotnet test` (`SecurityAuditLoggerTests` — included in 276/276 passed); `smoke-local.py` (Docker log audit-event & redaction checks); [validation](validation.md#backup-restore-session-invalidation-drill-119-8-december-2026) (pre-backup cookies return `401`) |
+| Presentation & control explanation, pp. 2–5 | **Verified** (`operations-and-testing.md`, `traceability.md`, `validation.md`) | Five-point rubric (problem, relevance, implementation, test, limitations) documented across security controls and backed by live commits/test logs |
 
 The guidelines' illustrative CAPTCHA/uploads are not selected features. Their presence in a list of possible controls does not require building file handling or bot challenges. Required semester MFA/OAuth entries are retained separately above.
 
+## Local infrastructure & drill evidence (`#78`, `#86`, `#89`, `#119`)
 
-## Local infrastructure evidence (#78)
-
-The [local HTTPS runbook](local-https.md) and [validation record](validation.md#local-78-verification-20-september-2026)
-record tested nginx routing, TLS with explicit CA verification, backend session/CSRF
-behavior, container recreation, database permissions and existing-volume startup.
-This evidence covers local infrastructure controls, not the frontend mock, complete
-association authorization, encrypted production storage, public deployment or every
-S1 acceptance case. Browser trust installation and final PR/CI/peer acceptance remain
-closure checks; no work-package status is inferred from a branch merge.
+- **Local HTTPS & container isolation (`#78`):** [local HTTPS runbook](local-https.md) and [validation record](validation.md#local-78-verification-20-september-2026) (`555c9c0`).
+- **CSP, redacted security audit logging & E2E smoke suite (`#86`):** `af46cae` / `a438d83`, verified on every PR by `.github/workflows/validate.yml` (`scripts/smoke-local.py --recreate`).
+- **Database schema alignment (`#89`):** `ae20fd4`, `02add58` / `4c23864`, aligning [data-model.md](data-model.md) and [schema.sql](schema.sql) with Migration 3 (`20260923120000_AddUserActiveState`).
+- **Backup restore, session invalidation drill & verified test counts (`#119`):** [validation record](validation.md#backup-restore-session-invalidation-drill-119-8-december-2026) and [automated test verification](validation.md#automated-test-verification-119-8-december-2026).

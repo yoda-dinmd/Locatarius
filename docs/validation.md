@@ -68,3 +68,86 @@ remain unimplemented, and no public VM deployment or PostgreSQL 16 data conversi
 is claimed. See the [runbook](local-https.md) for repeatable commands and the
 [backlog](internship-backlog.md#proposed-78-description-update-after-local-container-implementation)
 for proposed task wording and closure gates.
+
+## Backup restore & session invalidation drill (#119) — 8 December 2026
+
+Executed against repository commit `4c23864` (including Migration 3
+`20260923120000_AddUserActiveState`, `#89`) on an isolated Docker Compose stack
+(`postgres:18-alpine`, `nginx:1.28-alpine`, built `backend` and `frontend`
+images, disposable OpenSSL CA, `SeedDemoData__Enabled=true`).
+
+### Reproducible procedure
+
+1. Start an isolated stack (`docker compose -p locatarius-drill-119 up --build --wait`)
+   and authenticate the seeded administrator over HTTPS, complete forced
+   first-login password change, create a synthetic resident (`POST /api/residents`),
+   complete the resident's first-login password change, and report a synthetic
+   issue (`POST /api/issues`). Confirm both session cookies return `200` on
+   `GET /api/auth/me`.
+2. Capture a timed logical backup with `pg_dump -U locatarius_admin -d locatarius_db`
+   into a temporary outside-repo dump file.
+3. Launch a separate empty disposable `postgres:18-alpine` container on the same
+   Docker network, run `docker/postgres/provision.sql`, run a timed restore via
+   `psql -v ON_ERROR_STOP=1 -U locatarius_admin -d locatarius_db`, and re-apply
+   `docker/postgres/grants.sql`.
+4. Execute `DELETE FROM sessions;` on the restored disposable PostgreSQL 18
+   container (incident containment / session invalidation step).
+5. Stop the original `postgres` and `backend` containers, start a disposable
+   `backend` container connected to the restored PostgreSQL 18 container as
+   `locatarius_app` (reusing the persisted `dataprotection` volume), and verify
+   pre-backup cookie replay, fresh authentication, restored business records,
+   RBAC enforcement, and runtime DB least privilege through nginx HTTPS.
+6. Tear down all disposable containers, volumes, networks, temporary certificates,
+   and delete the temporary SQL dump file.
+
+### Observed measurements and results
+
+- **Database engine:** `PostgreSQL 18.6 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit`
+- **Backup timestamp (UTC):** `2026-12-08T08:16:05Z`
+- **Dump duration & size:** `0.346 s` (`24,860` bytes logical SQL dump)
+- **Disposable restore duration:** `0.373 s` (`0` errors with `ON_ERROR_STOP=1`)
+- **Session invalidation (`DELETE FROM sessions;`):** `DELETE 2` in `0.106 s`
+- **Combined measured dump + restore + invalidation time:** `0.825 s`
+
+| Table | Pre-backup | Post-restore (before wipe) | Post-wipe (`DELETE FROM sessions;`) |
+| --- | ---: | ---: | ---: |
+| `users` | `9` | `9` | `9` |
+| `buildings` | `2` | `2` | `2` |
+| `apartments` | `7` | `7` | `7` |
+| `issues` | `4` | `4` | `4` |
+| `sessions` | `2` | `2` | `0` |
+
+- **Stolen / pre-backup session replay checks (all passed):**
+  - Pre-backup admin cookie -> `GET /api/auth/me` -> `401 UNAUTHENTICATED`
+  - Pre-backup admin cookie -> `GET /api/residents` -> `401 UNAUTHENTICATED`
+  - Pre-backup resident cookie -> `GET /api/auth/me` -> `401 UNAUTHENTICATED`
+  - Pre-backup resident cookie -> `GET /api/issues` -> `401 UNAUTHENTICATED`
+- **Data survival, RBAC & DB least-privilege checks (all passed):**
+  - Fresh admin login with post-change password -> `200` (`next: "app"`);
+    `GET /api/residents` returned `8` residents including the pre-backup drill
+    resident, `GET /api/apartments` returned `7` apartments, and
+    `GET /api/issues` returned `4` issues including the pre-backup drill issue.
+  - Fresh resident login with post-change password -> `200` (`next: "app"`);
+    `GET /api/issues` returned the restored drill issue, and
+    `GET /api/residents` returned `403 FORBIDDEN`.
+  - Live SQL check as `locatarius_app` on the restored container confirmed DML
+    on `sessions` with no `public` schema `CREATE` privilege and no `SELECT`
+    privilege on `"__EFMigrationsHistory"`.
+- **Cleanup & limitations:** All temporary containers, volumes, networks,
+  certificates, and the SQL dump were deleted immediately after verification.
+  This rehearsal validates local logical backup/restore and session revocation
+  on PostgreSQL 18; encrypted offsite backup storage (e.g. `age` / external KMS
+  key custody), host volume encryption, and automated nightly scheduling remain
+  production deployment requirements.
+
+## Automated test verification (#119) — 8 December 2026
+
+Verified against commit `4c23864` (`.NET 10.0` SDK and `Node 22` containers):
+
+| Suite | Command | Observed result |
+| --- | --- | --- |
+| Backend Release build | `dotnet build backend/Locatarius.slnx --configuration Release --warnaserror` | Succeeded (`0` warnings, `0` errors) |
+| Backend unit, HTTP & PostgreSQL 18 integration tests | `dotnet test backend/Locatarius.slnx --configuration Release --no-build` | **276 passed, 0 failed, 0 skipped** (`43 s`, including Testcontainers `postgres:18-alpine`) |
+| Frontend Vitest unit & component tests | `npm --prefix frontend test -- --run` | **8 test files passed, 81 tests passed** (`auth.test.ts` 16, `issues.test.ts` 17, `residents.test.ts` 3, `ReportIssuePage.test.tsx` 3, `IssueTriage.test.tsx` 4, `App.test.tsx` 20, `Residents.test.tsx` 7, `ResidentFormDialog.test.tsx` 11) |
+| Frontend lint & production build | `npm --prefix frontend run lint && npm --prefix frontend run build` | ESLint `0` errors; `tsc -b && vite build` succeeded (`50` modules) |
+| Documentation build | `mkdocs build --strict` | Passed with `0` warnings/errors |
